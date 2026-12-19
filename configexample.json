@@ -1,0 +1,9 @@
+{
+  "url_base": "link-shopify",
+  "colecciones": [
+    "usb-hub",
+    "charger"
+  ],
+  "timeout": 15,
+  "pausa_segundos": 1
+}
