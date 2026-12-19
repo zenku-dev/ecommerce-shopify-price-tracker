@@ -12,25 +12,26 @@ HEADERS = {
 }
 
 
-def _a_float(valor):
+def _a_float(valor):  # Devuelve el float o None en caso de error
+    # Si el valor que recibe es None o "" entonces devuelve None
     if valor in (None, ""):
         return None
-    try:
+    try:  # intenta retornar el valor convertido en float
         return float(valor)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError):  # Si falla devuelve None
         return None
 
 
 def obtener_productos_coleccion(url_base, coleccion, timeout=15, pausa=1):
-    url = f"{url_base.rstrip('/')}/collections/{coleccion}/products.json"
-    productos_totales = []
+    url = f"{url_base.rstrip('/')}/collections/{coleccion}/products.json"  # Creamos la url de la coleccion que vamos a scrapper
+    productos_totales = []  # Se guarda los productos en diccionarios
     pagina = 1
 
     while True:
         print(f"Consultando '{coleccion}' - página {pagina}...")
 
         try:
-            respuesta = requests.get(
+            respuesta = requests.get(  # Mandamos request a la pagina 1 de la colección correctamente
                 url,
                 headers=HEADERS,
                 params={"limit": 250, "page": pagina},
@@ -38,18 +39,24 @@ def obtener_productos_coleccion(url_base, coleccion, timeout=15, pausa=1):
             )
             respuesta.raise_for_status()
 
-            productos = respuesta.json().get("products", [])
+            productos = respuesta.json().get(
+                "products", []
+            )  # Devuelve el json convertido en diccionario, get: buscamos products en el diccionario
 
-            if not productos:
+            if not productos:  # si nos devolvio [] entonces no hay mas productos
                 break  # No quedan más páginas en esta colección
 
-            productos_totales.extend(productos)
+            productos_totales.extend(
+                productos
+            )  # añadimos a productos totales los productos que sacamos
             print(f"  [OK] {len(productos)} productos en página {pagina}.")
 
-            if len(productos) < 250:
+            if (
+                len(productos) < 250
+            ):  # si conseguimos menos de 250 productos termina el bucle, pues ya no hay mas paginas
                 break
 
-            pagina += 1
+            pagina += 1  # Si hay mas productos seguimos
             time.sleep(pausa)
 
         except requests.exceptions.Timeout:
@@ -173,20 +180,28 @@ def exportar_catalogo_csv(catalogo, nombre_archivo="catalogo_shopify.csv"):
 
 
 if __name__ == "__main__":
-    with open("config.json", "r", encoding="utf-8") as archivo:
+    with open(
+        "config.json", "r", encoding="utf-8"
+    ) as archivo:  # Abrimos el json config
         config = json.load(archivo)
 
-    url_base = config["url_base"]
-    colecciones = config["colecciones"]
-    timeout = config.get("timeout", 15)
-    pausa = config.get("pausa_segundos", 1)
+    url_base = config["url_base"]  # Sacamos la url base
+    colecciones = config["colecciones"]  # Sacamos las colecciones
+    timeout = config.get("timeout", 15)  # Sacamos el timeout para los request
+    pausa = config.get("pausa_segundos", 1)  # Sacamos las pausas para las peticiones
 
-    catalogo_global = {}
+    catalogo_global = {}  # Creamos el catalogo_global (aca van todos los productos de todas las categorias)
 
-    for coleccion in colecciones:
-        productos = obtener_productos_coleccion(url_base, coleccion, timeout, pausa)
-        actualizar_catalogo(catalogo_global, productos, coleccion, url_base)
+    for coleccion in colecciones:  # Recorremos las colecciones
+        productos = obtener_productos_coleccion(
+            url_base, coleccion, timeout, pausa
+        )  # Obtenemos los productos de la coleccion
+        actualizar_catalogo(
+            catalogo_global, productos, coleccion, url_base
+        )  # Susamos los productos al catalogo global
         print(f"Total descargado en '{coleccion}': {len(productos)} productos.\n")
-        time.sleep(pausa)
+        time.sleep(pausa)  # Pausa y se repite para la siguente colección
     print(f"Total de variantes únicas en el catálogo: {len(catalogo_global)}")
-    exportar_catalogo_csv(catalogo_global, nombre_archivo="catalogo._shopify.csv")
+    exportar_catalogo_csv(
+        catalogo_global, nombre_archivo="catalogo._shopify.csv"
+    )  # Exportamos a csv para ver los datos
